@@ -31,7 +31,9 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build APK
-        run: gradle --no-daemon assembleDebug assembleDevsettingsDebug
+        run: |
+          gradle --no-daemon projects
+          gradle --no-daemon :app:assembleDebug :devsettings:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
