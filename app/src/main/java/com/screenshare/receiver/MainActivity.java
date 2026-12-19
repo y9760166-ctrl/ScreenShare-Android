@@ -19,6 +19,7 @@ import android.content.SharedPreferences;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private LinearLayout root;
     private EditText address;
     private TextView status;
     private TextView heading;
@@ -33,7 +34,7 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         prefs = getSharedPreferences("settings", MODE_PRIVATE);
 
-        LinearLayout root = new LinearLayout(this);
+        root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(12, 12, 12, 8);
         root.setBackgroundColor(Color.WHITE);
@@ -133,6 +134,8 @@ public class MainActivity extends Activity {
     }
 
     private void showVideoFullScreen() {
+        root.setPadding(0, 0, 0, 0);
+        root.setBackgroundColor(Color.BLACK);
         heading.setVisibility(View.GONE);
         address.setVisibility(View.GONE);
         connect.setVisibility(View.GONE);
@@ -142,6 +145,8 @@ public class MainActivity extends Activity {
     }
 
     private void showConnectionControls() {
+        root.setPadding(12, 12, 12, 8);
+        root.setBackgroundColor(Color.WHITE);
         heading.setVisibility(View.VISIBLE);
         address.setVisibility(View.VISIBLE);
         connect.setVisibility(View.VISIBLE);
