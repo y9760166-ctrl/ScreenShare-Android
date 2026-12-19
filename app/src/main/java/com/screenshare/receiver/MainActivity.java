@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -19,11 +21,16 @@ public class MainActivity extends Activity {
     private WebView webView;
     private EditText address;
     private TextView status;
+    private TextView heading;
+    private Button connect;
     private SharedPreferences prefs;
+    private boolean pageLoaded = false;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        enterImmersiveMode();
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         prefs = getSharedPreferences("settings", MODE_PRIVATE);
 
         LinearLayout root = new LinearLayout(this);
@@ -31,7 +38,7 @@ public class MainActivity extends Activity {
         root.setPadding(12, 12, 12, 8);
         root.setBackgroundColor(Color.WHITE);
 
-        TextView heading = new TextView(this);
+        heading = new TextView(this);
         heading.setText("שיתוף מסך מהמחשב");
         heading.setTextSize(22);
         heading.setTextColor(Color.rgb(25, 55, 90));
@@ -49,7 +56,7 @@ public class MainActivity extends Activity {
         address.setText(saved);
         root.addView(address, new LinearLayout.LayoutParams(-1, -2));
 
-        Button connect = new Button(this);
+        connect = new Button(this);
         connect.setText("התחבר למחשב");
         root.addView(connect, new LinearLayout.LayoutParams(-1, -2));
 
@@ -74,13 +81,16 @@ public class MainActivity extends Activity {
             }
             @Override
             public void onPageFinished(WebView view, String url) {
-                status.setText("הדף נטען. אם אין תמונה, בדוק את כתובת המחשב ואת החיבור לרשת.");
+                pageLoaded = true;
+                status.setText("הדף נטען.");
+                showVideoFullScreen();
             }
             @Override
             public void onReceivedError(WebView view, android.webkit.WebResourceRequest request,
                                         android.webkit.WebResourceError error) {
                 if (request.isForMainFrame()) {
                     status.setText("לא ניתן להתחבר. בדוק שהשרת פועל ושהכתובת נכונה.");
+                    showConnectionControls();
                 }
             }
         });
@@ -105,6 +115,40 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void enterImmersiveMode() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        );
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) enterImmersiveMode();
+    }
+
+    private void showVideoFullScreen() {
+        heading.setVisibility(View.GONE);
+        address.setVisibility(View.GONE);
+        connect.setVisibility(View.GONE);
+        status.setVisibility(View.GONE);
+        webView.setLayoutParams(new LinearLayout.LayoutParams(-1, -1));
+        enterImmersiveMode();
+    }
+
+    private void showConnectionControls() {
+        heading.setVisibility(View.VISIBLE);
+        address.setVisibility(View.VISIBLE);
+        connect.setVisibility(View.VISIBLE);
+        status.setVisibility(View.VISIBLE);
+        webView.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+
     private void connect() {
         String url = address.getText().toString().trim();
         if (url.isEmpty()) {
@@ -115,6 +159,8 @@ public class MainActivity extends Activity {
             url = "http://" + url;
             address.setText(url);
         }
+        pageLoaded = false;
+        showConnectionControls();
         prefs.edit().putString("address", url).apply();
         ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
                 .hideSoftInputFromWindow(address.getWindowToken(), 0);
@@ -129,8 +175,14 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
+        if (pageLoaded) {
+            pageLoaded = false;
+            showConnectionControls();
+        } else if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            super.onBackPressed();
+        }
     }
 
     @Override
